@@ -3,13 +3,13 @@ plugins {
 }
 
 android {
-    namespace 'com.znax.ai'
-    compileSdk 34
+    namespace 'com.znaxai'
+    compileSdk 35
 
     defaultConfig {
-        applicationId "com.znax.ai"
+        applicationId "com.znaxai"
         minSdk 24
-        targetSdk 34
+        targetSdk 35
         versionCode 1
         versionName "1.0"
     }
