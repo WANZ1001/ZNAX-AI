@@ -2,115 +2,116 @@
 <html lang="id">
 <head>
   <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>ZNAX AI</title>
   <style>
     * { box-sizing: border-box; }
     body {
-      margin: 0; height: 100dvh; display: flex; flex-direction: column;
-      background: #0b0f14; color: #e8eef5; font-family: system-ui, sans-serif;
+      margin: 0;
+      height: 100dvh;
+      display: flex;
+      flex-direction: column;
+      background: #0b0f14;
+      color: #e8eef5;
+      font-family: system-ui, -apple-system, sans-serif;
     }
     header {
-      padding: 14px 16px; border-bottom: 1px solid #1f2937;
-      display: flex; justify-content: space-between; align-items: center;
+      padding: 38px 16px 14px;
+      border-bottom: 1px solid #1e2633;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
       font-weight: 600;
     }
-    header button {
-      background: #182230; color: #cbd5e1; border: 1px solid #2b3a4f;
-      border-radius: 8px; padding: 6px 10px; font-size: 12px;
-    }
     #chat {
-      flex: 1; overflow-y: auto; padding: 16px;
-      display: flex; flex-direction: column; gap: 10px;
+      flex: 1;
+      overflow-y: auto;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
     }
     .msg {
-      max-width: 82%; padding: 10px 13px; border-radius: 14px;
-      line-height: 1.45; white-space: pre-wrap; word-break: break-word;
+      max-width: 85%;
+      padding: 10px 14px;
+      border-radius: 12px;
+      white-space: pre-wrap;
+      line-height: 1.45;
     }
-    .user { align-self: flex-end; background: #2563eb; color: #fff; }
-    .ai { align-self: flex-start; background: #161f2c; border: 1px solid #263345; }
+    .user { align-self: flex-end; background: #1d4ed8; }
+    .ai { align-self: flex-start; background: #161d27; border: 1px solid #263142; }
     form {
-      display: flex; gap: 8px; padding: 12px;
-      border-top: 1px solid #1f2937; background: #0b0f14;
+      display: flex;
+      gap: 8px;
+      padding: 12px 16px calc(12px + env(safe-area-inset-bottom));
+      border-top: 1px solid #1e2633;
+      background: #0b0f14;
     }
     input {
-      flex: 1; padding: 12px 14px; border-radius: 12px;
-      border: 1px solid #2b3a4f; background: #121a24; color: #fff; font-size: 15px;
+      flex: 1;
+      padding: 12px;
+      border-radius: 10px;
+      border: 1px solid #263142;
+      background: #121822;
+      color: #e8eef5;
     }
-    button[type="submit"] {
-      padding: 0 18px; border-radius: 12px; border: 0;
-      background: #2563eb; color: #fff; font-weight: 600;
+    button {
+      padding: 12px 16px;
+      border-radius: 10px;
+      border: 0;
+      background: #2563eb;
+      color: #fff;
+      font-weight: 600;
     }
   </style>
 </head>
 <body>
-  <header>
-    <span>ZNAX AI</span>
-    <button type="button" id="clearBtn">Hapus chat</button>
-  </header>
+  <header>ZNAX AI</header>
   <main id="chat"></main>
   <form id="form">
-    <input id="input" placeholder="Ketik pesan..." autocomplete="off" required />
+    <input id="input" type="text" placeholder="Tulis pesan..." autocomplete="off" required />
     <button type="submit">Kirim</button>
   </form>
 
   <script>
-    const chat = document.getElementById('chat');
-    const form = document.getElementById('form');
-    const input = document.getElementById('input');
-    const clearBtn = document.getElementById('clearBtn');
-    const KEY = 'znax_chat_v1';
+    const WORKER_URL = "https://znax-ai-proxy.rorron822.workers.dev";
+    const chatEl = document.getElementById("chat");
+    const formEl = document.getElementById("form");
+    const inputEl = document.getElementById("input");
 
-    let history = JSON.parse(localStorage.getItem(KEY) || '[]');
-
-    function render() {
-      chat.innerHTML = '';
-      if (!history.length) {
-        addBubble('Halo, saya ZNAX AI. Tanyakan apa saja.', 'ai');
-      }
-      for (const m of history) addBubble(m.text, m.role);
-      chat.scrollTop = chat.scrollHeight;
-    }
-
-    function addBubble(text, role) {
-      const div = document.createElement('div');
-      div.className = 'msg ' + role;
+    function addMsg(text, role) {
+      const div = document.createElement("div");
+      div.className = `msg ${role}`;
       div.textContent = text;
-      chat.appendChild(div);
+      chatEl.appendChild(div);
+      chatEl.scrollTop = chatEl.scrollHeight;
+      return div;
     }
 
     async function askAI(prompt) {
-      // Ganti bagian ini dengan endpoint backend/API AI kamu
-      return 'Mode demo aktif. Hubungkan endpoint AI di fungsi askAI() agar bisa menjawab: "' + prompt + '"';
+      const res = await fetch(WORKER_URL, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ prompt })
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || `HTTP ${res.status}`);
+      return data.reply || "Tidak ada balasan.";
     }
 
-    form.addEventListener('submit', async (e) => {
+    formEl.addEventListener("submit", async (e) => {
       e.preventDefault();
-      const text = input.value.trim();
-      if (!text) return;
-      input.value = '';
-
-      history.push({ role: 'user', text });
-      localStorage.setItem(KEY, JSON.stringify(history));
-      render();
-
-      const loading = { role: 'ai', text: 'Mengetik...' };
-      history.push(loading);
-      render();
-
-      const reply = await askAI(text);
-      history[history.length - 1] = { role: 'ai', text: reply };
-      localStorage.setItem(KEY, JSON.stringify(history));
-      render();
+      const prompt = inputEl.value.trim();
+      if (!prompt) return;
+      inputEl.value = "";
+      addMsg(prompt, "user");
+      const loading = addMsg("Mengetik...", "ai");
+      try {
+        loading.textContent = await askAI(prompt);
+      } catch (err) {
+        loading.textContent = `Error: ${err.message}`;
+      }
     });
-
-    clearBtn.addEventListener('click', () => {
-      history = [];
-      localStorage.removeItem(KEY);
-      render();
-    });
-
-    render();
   </script>
 </body>
 </html>
